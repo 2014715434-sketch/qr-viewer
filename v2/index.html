@@ -258,6 +258,17 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
     }
   }
 
+  /* 条目显示名（2026-12-04）：优先客户端存的原文件名 name，其次 caption/title；
+     都没有时，若 URL 是哈希名（c/{cid}/media/857e8e9eb19c.mp3）就退化成「音频 3」这种序号。 */
+  function itemLabel(it, idx, kindLabel) {
+    it = it || {};
+    var n = it.name || it.caption || it.title || '';
+    if (n) return String(n);
+    var f = getFileName(it.url || '');
+    if (f && !/^[0-9a-f]{8,}\.[a-z0-9]{1,6}$/i.test(f)) return f;
+    return (kindLabel || '文件') + ' ' + (idx + 1);
+  }
+
   function getFileSize(url) {
     // 尝试从URL参数提取
     var match = url.match(/[?&]size=(\d+)/);
@@ -657,7 +668,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
       for (var i = 0; i < items.length; i++) {
         h += '<div class="video-item">';
         h += '<video src="' + items[i].url + '" controls preload="metadata" playsinline></video>';
-        if (items[i].caption) h += '<div class="video-label">' + escapeHtml(items[i].caption) + '</div>';
+        if (items[i].caption || items[i].name) h += '<div class="video-label">' + escapeHtml(itemLabel(items[i], i, '视频')) + '</div>';
         h += '</div>';
       }
       h += '</div>';
@@ -670,9 +681,8 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
       h += '<div class="audio-list">';
       for (var i = 0; i < items.length; i++) {
         h += '<div class="audio-item">';
-        if (items[i].caption || items[i].title) {
-          h += '<div class="audio-title">' + escapeHtml(items[i].caption || items[i].title) + '</div>';
-        }
+        /* 每个音频都标名字/序号，否则一排播放器长得一模一样 */
+        h += '<div class="audio-title">' + escapeHtml(itemLabel(items[i], i, '音频')) + '</div>';
         h += audioPlayerHtml(items[i].url);
         h += '</div>';
       }
@@ -700,7 +710,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
         }
         h += '<a class="doc-item" href="' + link + '" target="_blank">';
         h += '<div class="doc-icon ' + iconClass + '">' + icon + '</div>';
-        h += '<div class="doc-name">' + escapeHtml(item.caption || getFileName(item.url)) + '</div>';
+        h += '<div class="doc-name">' + escapeHtml(itemLabel(item, i, '文档')) + '</div>';
         h += '<div class="doc-arrow">&#x203A;</div>';
         h += '</a>';
       }
@@ -958,21 +968,21 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
         var vh = '<div class="video-list" style="padding-bottom:8px">';
         vh += '<div class="video-item" style="border-radius:' + (item.borderRadius || 12) + 'px;overflow:hidden">';
         vh += '<video src="' + item.url + '" controls preload="metadata" playsinline style="width:100%;display:block;max-height:70vh"></video>';
-        if (item.caption) vh += '<div class="video-label">' + escapeHtml(item.caption) + '</div>';
+        if (item.caption || item.name) vh += '<div class="video-label">' + escapeHtml(itemLabel(item, i, '视频')) + '</div>';
         vh += '</div></div>';
         nonImageBuffer.push(vh);
       }
       else if (type === 'audio') {
         var ah = '<div class="audio-list" style="padding-bottom:8px">';
         ah += '<div class="audio-item" style="border-radius:' + (item.borderRadius || 14) + 'px">';
-        if (item.caption || item.title) ah += '<div class="audio-title">' + escapeHtml(item.caption || item.title) + '</div>';
+        ah += '<div class="audio-title">' + escapeHtml(itemLabel(item, i, '音频')) + '</div>';
         ah += audioPlayerHtml(item.url);
         ah += '</div></div>';
         nonImageBuffer.push(ah);
       }
       else if (type === 'pdf') {
         var ph = '<div style="padding:0 12px 12px">';
-        if (item.caption) ph += '<div style="font-size:14px;font-weight:600;color:#333;padding:2px 2px 8px">' + escapeHtml(item.caption) + '</div>';
+        if (item.caption || item.name) ph += '<div style="font-size:14px;font-weight:600;color:#333;padding:2px 2px 8px">' + escapeHtml(itemLabel(item, i, '文档')) + '</div>';
         ph += '<div style="border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);background:#fff">';
         ph += '<iframe src="' + pdfViewerUrl(item.url) + '" data-autoh="1" style="width:100%;height:65vh;border:0;display:block"></iframe>';
         if (item.dl !== false) ph += '<a href="' + item.url + '" target="_blank" style="display:block;text-align:center;padding:8px;font-size:12px;color:#667eea;text-decoration:none;border-top:1px solid #f0f0f0">下载 PDF 到本地</a>';
@@ -984,7 +994,7 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
         var oh = '<div class="doc-list" style="padding-bottom:8px">';
         oh += '<a class="doc-item" href="' + officeLink + '" target="_blank" style="border-radius:' + (item.borderRadius || 12) + 'px">';
         oh += '<div class="doc-icon doc">&#x1F4C3;</div>';
-        oh += '<div class="doc-name">' + escapeHtml(item.caption || getFileName(item.url)) + '</div>';
+        oh += '<div class="doc-name">' + escapeHtml(itemLabel(item, i, '文档')) + '</div>';
         oh += '<div class="doc-arrow">&#x203A;</div></a></div>';
         nonImageBuffer.push(oh);
       }
